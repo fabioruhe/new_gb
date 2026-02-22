@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GB Chamada - Gestão Dinâmica</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- (O CSS continua exatamente o mesmo e lindo do anterior) --- */
+        :root {
+            --gb-red: #D32F2F; --gb-red-dark: #B71C1C;
+            --bg-body: #F5F5F7; --bg-panel: #FFFFFF;
+            --text-main: #111111; --text-muted: #666666;
+            --border: #E0E0E0; --success: #2E7D32;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background-color: var(--bg-body); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+        
+        aside { width: 260px; background-color: var(--bg-panel); border-right: 1px solid var(--border); padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 2rem; box-shadow: 2px 0 10px rgba(0,0,0,0.05); z-index: 10; }
+        .logo { font-size: 1.6rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.8rem; letter-spacing: -0.5px; }
+        .logo-triangle { width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 20px solid var(--gb-red); }
+        .logo span { color: var(--gb-red); }
+        nav button { background: none; border: none; color: var(--text-muted); width: 100%; text-align: left; padding: 0.85rem 1rem; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 600; transition: all 0.2s; display: flex; align-items: center; gap: 12px; }
+        nav button:hover { background-color: #F5F5F5; color: var(--text-main); }
+        nav button.active { background-color: var(--gb-red); color: white; box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3); }
+
+        main { flex: 1; padding: 2.5rem; overflow-y: auto; }
+        h2 { font-size: 2rem; margin-bottom: 0.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .subtitle { color: var(--text-muted); margin-bottom: 2.5rem; font-size: 1.1rem; }
+        
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .scanner-card { background: var(--bg-panel); border: 3px dashed var(--border); border-radius: 12px; padding: 5rem 2rem; text-align: center; cursor: pointer; transition: all 0.3s; }
+        .scanner-card:hover { border-color: var(--gb-red); background: #FFF5F5; }
+        .scanner-icon { font-size: 3.5rem; margin-bottom: 1.5rem; color: var(--gb-red); opacity: 0.8; }
+        .btn-action { background-color: var(--gb-red); color: white; padding: 1rem 2.5rem; border-radius: 6px; border: none; font-size: 1.1rem; font-weight: 700; cursor: pointer; margin-top: 2rem; text-transform: uppercase; box-shadow: 0 4px 12px rgba(211, 47, 47, 0.4); transition: background-color 0.2s; }
+        .btn-action:hover { background-color: var(--gb-red-dark); }
+        .btn-action:disabled { background-color: var(--text-muted); cursor: not-allowed; box-shadow: none; }
+
+        .students-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .week-display { background: #fff; padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid var(--border); color: var(--text-muted); font-size: 0.9rem; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; margin-bottom: 1.5rem; }
+        .week-display span { color: var(--gb-red); }
+        .btn-add { background-color: var(--bg-panel); border: 2px solid var(--border); color: var(--text-main); padding: 0.7rem 1.2rem; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .btn-add:hover { border-color: var(--gb-red); color: var(--gb-red); }
+
+        /* Grid System para Lista de Alunos */
+        #studentsList {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        
+        /* Card Compacto de Aluno */
+        .student-card {
+            background-color: var(--bg-panel);
+            border-radius: 12px;
+            padding: 1.2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .student-card:hover {
+            border-color: var(--gb-red);
+            transform: translateY(-4px);
+            box-shadow: 0 6px 20px rgba(211, 47, 47, 0.15);
+        }
+        
+        /* Header do Card (Avatar + Nome) */
+        .student-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background-color: var(--gb-red);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .student-card-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .student-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: block;
+            margin-bottom: 0.3rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Visual Belt Compacto */
+        .belt-visual {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 14px;
+            background-color: #eee;
+            border-radius: 2px;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+        .belt-visual.branca { background-color: #F5F5F5; border: 1px solid #ddd; }
+        .belt-visual.azul   { background-color: #1E88E5; }
+        .belt-visual.roxa   { background-color: #7B1FA2; }
+        .belt-visual.marrom { background-color: #5D4037; }
+        .belt-visual.preta  { background-color: #212121; }
+        .belt-sleeve {
+            margin-left: auto;
+            width: 35px;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 3px;
+            gap: 2px;
+        }
+        .belt-visual.preta .belt-sleeve { background-color: #D32F2F; }
+        .belt-stripe {
+            width: 3px;
+            height: 100%;
+            background-color: white;
+            box-shadow: 1px 0 1px rgba(0,0,0,0.3);
+        }
+
+        /* Tracker de Presença Compacto */
+        .week-tracker-compact {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            align-items: center;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--border);
+        }
+        .status-dot-compact {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            background-color: #E0E0E0;
+            position: relative;
+            transition: transform 0.2s;
+        }
+        .status-dot-compact:hover {
+            transform: scale(1.3);
+        }
+        .status-dot-compact.present { background-color: var(--success); box-shadow: 0 0 4px rgba(46, 125, 50, 0.5); }
+        .status-dot-compact.checkin { background-color: #FFA726; box-shadow: 0 0 4px rgba(255, 167, 38, 0.5); }
+        .status-dot-compact.confirmed { background-color: var(--success); box-shadow: 0 0 6px rgba(46, 125, 50, 0.6); animation: pulse 2s infinite; }
+        .status-dot-compact.graduation { background-color: var(--gb-red); box-shadow: 0 0 6px rgba(211, 47, 47, 0.6); animation: pulse 2s infinite; }
+        .status-dot-compact.graduation::after {
+            content: '⭐';
+            position: absolute;
+            top: -10px;
+            right: -5px;
+            font-size: 8px;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        
+        /* Grid responsivo */
+        @media (min-width: 1400px) {
+            #studentsList {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        @media (min-width: 1024px) and (max-width: 1399px) {
+            #studentsList {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (min-width: 768px) and (max-width: 1023px) {
+            #studentsList {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 767px) {
+            #studentsList {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 100; }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--bg-panel); padding: 2.5rem; border-radius: 12px; width: 500px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); position: relative; max-height: 90vh; overflow-y: auto; }
+        .close-modal { position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
+        .btn-edit-modal { position: absolute; top: 1.5rem; right: 4rem; background: var(--gb-red); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.3rem; }
+        .btn-edit-modal:hover { background: var(--gb-red-dark); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3); }
+        .student-detail-header { text-align: center; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; }
+        .detail-avatar { width: 100px; height: 100px; background: var(--gb-red); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 700; margin: 0 auto 1rem auto; box-shadow: 0 4px 15px rgba(211, 47, 47, 0.3); }
+        .detail-name { font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.2rem;}
+        .detail-belt { font-size: 1rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 1px;}
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .info-item label { display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.3rem; font-weight: 700;}
+        .info-item span { font-size: 1rem; font-weight: 600; color: var(--text-main); }
+        .highlight-date { color: var(--gb-red) !important; }
+        .stripes-container { display: flex; justify-content: center; gap: 5px; margin-top: 0.5rem; }
+        .stripe-box { width: 15px; height: 40px; background-color: #e0e0e0; border: 1px solid #ccc; }
+        .stripe-box.active { background-color: white; border: 1px solid black; box-shadow: 0 0 2px rgba(0,0,0,0.5);} 
+        .history-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 1rem; }
+        .history-day { width: 100%; aspect-ratio: 1; background: #f0f0f0; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #aaa; }
+        .history-day.present { background: var(--success); color: white; font-weight: bold; }
+        .history-day.graduation { background: var(--gb-red); color: white; font-weight: bold; border: 2px solid gold; }
+        
+        /* =========================================
+           LOADING OVERLAY & SPINNER
+           ========================================= */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .loading-overlay.active {
+            display: flex;
+        }
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            border-top-color: var(--gb-red);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-text {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* =========================================
+           BOTÕES CUSTOMIZADOS DE UPLOAD
+           ========================================= */
+        .custom-file-btn {
+            background: white;
+            border: 2px solid var(--gb-red);
+            color: var(--gb-red);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.8rem;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .custom-file-btn:hover {
+            background: var(--gb-red);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+        }
+        .custom-file-btn.file-selected {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+        .custom-file-btn .icon {
+            font-size: 1.4rem;
+        }
+        .file-name-display {
+            margin-top: 0.8rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+        .file-name-display.has-file {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* =========================================
+           MODAL DE RESUMO DA CHAMADA
+           ========================================= */
+        .summary-icon {
+            width: 100px;
+            height: 100px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            box-shadow: 0 6px 20px rgba(46, 125, 50, 0.3);
+        }
+        .summary-icon svg {
+            width: 60px;
+            height: 60px;
+            stroke: white;
+            stroke-width: 4;
+            fill: none;
+        }
+        .summary-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .summary-count {
+            background: linear-gradient(135deg, var(--gb-red), #C62828);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 1.5rem 0;
+            box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+        }
+        .students-recognized-list {
+            background: #F9F9F9;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .students-recognized-list h4 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+        .student-chip {
+            display: inline-block;
+            background: white;
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            margin: 0.3rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* =========================================
+           CRONOGRAMA DA AULA ATUAL E PRÓXIMA
+           ========================================= */
+        /* Container de horários */
+        #scheduleContainer {
+            margin-bottom: 2rem;
+        }
+        
+        /* Banners de aula */
+        .class-banner {
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        
+        /* Aula Atual - Destaque máximo */
+        .class-banner.current {
+            background: linear-gradient(135deg, #1a1a1a, #2a2a2a);
+            border: 3px solid var(--gb-red);
+            box-shadow: 0 6px 20px rgba(211, 47, 47, 0.4);
+        }
+        .class-banner.current::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 6px;
+            height: 100%;
+            background: var(--gb-red);
+        }
+        
+        /* Próxima Aula - Hierarquia visual secundária */
+        .class-banner.next {
+            background: linear-gradient(135deg, #f5f5f5, #e8e8e8);
+            border: 2px solid #d0d0d0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .class-banner.next .class-label {
+            color: var(--text-muted);
+        }
+        
+        /* Labels das aulas */
+        .class-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #999;
+            letter-spacing: 2px;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .class-banner.current .class-label {
+            color: var(--gb-red);
+        }
+        
+        /* Informações da aula */
+        .class-info {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .class-separator {
+            color: var(--gb-red);
+            font-size: 1.5rem;
+        }
+        
+        /* =========================================
+           PÁGINA DE CHECK-IN
+           ========================================= */
+        /* Grid System para Check-in */
+        #checkinList {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        
+        .checkin-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            transition: all 0.2s;
+        }
+        .checkin-card:hover {
+            border-color: var(--gb-red);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+        .checkin-card.checked-in {
+            background: #FFF8E1;
+            border-color: #FFA726;
+        }
+        .checkin-info {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .mini-avatar {
+            width: 45px;
+            height: 45px;
+            background: var(--gb-red);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .checkin-card.checked-in .mini-avatar {
+            background: #FFA726;
+        }
+        .btn-checkin {
+            background: var(--gb-red);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            width: 100%;
+        }
+        .btn-checkin:hover {
+            background: var(--gb-red-dark);
+            transform: translateY(-2px);
+        }
+        .btn-checkin:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .checkin-status-badge {
+            background: #FFA726;
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        
+        /* =========================================
+           RESPONSIVIDADE (MOBILE & TABLET)
+           ========================================= */
+        @media (max-width: 768px) {
+            /* 1. Mudar direção do corpo para coluna */
+            body {
+                flex-direction: column;
+            }
+
+            /* 2. Sidebar vira Menu Inferior fixo */
+            aside {
+                width: 100%;
+                height: auto;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                border-right: none;
+                border-top: 1px solid var(--border);
+                padding: 8px 16px;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                background: var(--bg-panel);
+                z-index: 1000;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            }
+
+            /* Esconde o logo no mobile para economizar espaço */
+            aside .logo {
+                display: none;
+            }
+
+            /* Ajusta o Nav para ficar horizontal */
+            aside nav {
+                display: flex;
+                width: 100%;
+                justify-content: space-around;
+                gap: 0;
+            }
+
+            aside nav button {
+                flex-direction: column; /* Ícone em cima do texto */
+                align-items: center;
+                text-align: center;
+                gap: 4px;
+                font-size: 0.7rem;
+                padding: 8px;
+                border-radius: 8px;
+            }
+            
+            /* Aumenta o ícone no mobile */
+            aside nav button span {
+                font-size: 1.4rem !important;
+            }
+
+            /* 3. Ajustes do Conteúdo Principal */
+            main {
+                padding: 1rem;
+                padding-bottom: 90px; /* Espaço extra para não ficar atrás do menu */
+                width: 100%;
+            }
+
+            h2 { font-size: 1.5rem; }
+            
+            /* Scanner menor */
+            .scanner-card {
+                padding: 2rem 1rem;
+            }
+            .scanner-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+
+            /* 4. Lista de Alunos (Stack Vertical) */
+            .student-row {
+                flex-direction: column; /* Um bloco em cima do outro */
+                align-items: flex-start;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .student-info {
+                width: 100%;
+                margin-bottom: 5px;
+            }
+
+            /* A barra de dias ocupa a largura total */
+            .week-tracker {
+                width: 100%;
+                justify-content: space-between; /* Espalha os dias */
+                background: #f9f9f9;
+                padding: 10px;
+                border-radius: 6px;
+            }
+
+            /* 5. Modais em Tela Cheia ou Quase */
+            .modal-content {
+                width: 95%;
+                max-height: 85vh;
+                padding: 1.5rem;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr; /* Uma coluna só */
+                gap: 1rem;
+            }
+            
+            /* Ajuste do histórico no modal */
+            .history-grid {
+                gap: 3px;
+            }
+            .history-day {
+                font-size: 0.7rem;
+            }
+            
+            /* Botão de adicionar sobe para o topo ou fica menor */
+            .students-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            .btn-add {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <aside>
+        <div class="logo"><div class="logo-triangle"></div>GB<span>CHAMADA</span></div>
+        <nav>
+            <button class="active" onclick="switchView('home', this)"><span style="font-size: 1.2rem">🥋</span> Área do Tatame</button>
+            <button onclick="switchView('checkin', this)"><span style="font-size: 1.2rem">📍</span> Check-in</button>
+            <button onclick="switchView('students', this)"><span style="font-size: 1.2rem">👥</span> Alunos</button>
+        </nav>
+    </aside>
+
+    <main>
+        <div id="view-home" class="view-section active">
+            <h2>Chamada do Treino</h2>
+            <p class="subtitle">Tire uma foto da turma para registrar presença.</p>
+            
+            <!-- Cronograma da Aula Atual e Próxima -->
+            <div id="scheduleContainer">
+                <!-- Preenchido dinamicamente pelo JavaScript -->
+            </div>
+            
+            <div style="text-align: center; margin: 3rem 0;">
+                <button class="custom-file-btn" id="btnSelectPresencePhoto">
+                    <span class="icon">📷</span>
+                    <span id="btnPresenceText">Selecionar Foto da Turma</span>
+                </button>
+                <div class="file-name-display" id="presenceFileName"></div>
+                <input type="file" id="inputPresence" accept="image/*" style="display: none;">
+            </div>
+            <button class="btn-action" id="btnProcessPresence" style="width: 100%;" disabled>Confirmar Presença</button>
+        </div>
+
+        <div id="view-checkin" class="view-section">
+            <h2>Check-in de Alunos</h2>
+            <p class="subtitle">Registre a presença de alunos antes da aula.</p>
+            <div id="checkinList"></div>
+        </div>
+
+        <div id="view-students" class="view-section">
+            <div class="students-header">
+                <h2>Alunos Matriculados</h2>
+                <button class="btn-add" onclick="openRegisterModal()">+ MATRICULAR ALUNO</button>
+            </div>
+            <div class="week-display" id="weekDisplay"></div>
+            <div id="studentsList"></div>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Processando...</div>
+    </div>
+
+    <div class="modal" id="modalStudentDetail">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal('modalStudentDetail')">&times;</button>
+            <button class="btn-edit-modal" id="btnEditFromDetail" onclick="editFromDetail()" title="Editar aluno">
+                ✏️ Editar
+            </button>
+            <div class="student-detail-header">
+                <div class="detail-avatar" id="detailAvatar"></div>
+                <div class="detail-name" id="detailName"></div>
+                <div class="detail-belt" id="detailBelt"></div>
+                <div class="stripes-container" id="detailStripesVisual"></div>
+            </div>
+            <div class="info-grid">
+                <div class="info-item"><label>Data de Nascimento</label><span id="detailDob"></span></div>
+                <div class="info-item"><label>Idade</label><span id="detailAge"></span></div>
+                <div class="info-item"><label>Último Grau</label><span id="detailLastStripe"></span></div>
+                <div class="info-item"><label>Próximo Grau (Previsto)</label><span id="detailNextStripe" class="highlight-date"></span></div>
+                <div class="info-item"><label>Última Troca de Faixa</label><span id="detailLastBelt"></span></div>
+                <div class="info-item"><label>Próxima Faixa (Previsto)</label><span id="detailNextBelt" class="highlight-date"></span></div>
+            </div>
+            <button class="btn-action" onclick="openHistoryModal()" style="width:100%; margin-top:0; font-size: 0.9rem; padding: 0.8rem;">Ver Histórico de Presenças</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modalHistory">
+        <div class="modal-content" style="width: 400px;">
+            <button class="close-modal" onclick="closeModal('modalHistory')">&times;</button>
+            <h3>Histórico de Treinos</h3>
+            <p style="color:var(--text-muted); margin-bottom:1rem;">Janeiro / Fevereiro 2026</p>
+            <div class="history-grid" id="historyGrid"></div>
+            <div style="margin-top:1rem; display:flex; gap:1rem; font-size:0.8rem; color:var(--text-muted);">
+                <div style="display:flex; align-items:center; gap:5px;"><div style="width:10px; height:10px; background:var(--success);"></div> Presente</div>
+                <div style="display:flex; align-items:center; gap:5px;"><div style="width:10px; height:10px; background:var(--gb-red);"></div> Graduação</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalRegister">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal('modalRegister')">&times;</button>
+
+            <h3 id="modalRegisterTitle">NOVA MATRÍCULA</h3>
+            <div style="margin-top: 1rem;">
+                <input type="text" id="newStudentName" placeholder="Nome Completo" style="width:100%; padding:0.8rem; margin-bottom:1rem;">
+                
+                <label style="display:block; margin-bottom:0.5rem; font-weight:600; font-size:0.9rem;">Faixa Atual</label>
+                <select id="newStudentBelt" style="width:100%; padding:0.8rem; margin-bottom:1rem;">
+                    <option value="Branca">Branca</option>
+                    <option value="Azul">Azul</option>
+                    <option value="Roxa">Roxa</option>
+                    <option value="Marrom">Marrom</option>
+                    <option value="Preta">Preta</option>
+                </select>
+                
+                <label style="display:block; margin-bottom:0.5rem; font-weight:600; font-size:0.9rem;">Graus (Listras)</label>
+                <select id="newStudentStripes" style="width:100%; padding:0.8rem; margin-bottom:1rem;">
+                    <option value="0">0 Graus</option>
+                    <option value="1">1 Grau</option>
+                    <option value="2">2 Graus</option>
+                    <option value="3">3 Graus</option>
+                    <option value="4">4 Graus</option>
+                </select>
+                
+                <div style="margin-bottom:1.5rem; text-align:center;">
+                    <label style="display:block; margin-bottom:0.8rem; font-weight:600; text-align:left;">Foto do Aluno (Rosto Individual)</label>
+                    <button class="custom-file-btn" id="btnSelectStudentPhoto">
+                        <span class="icon">📷</span>
+                        <span id="btnStudentPhotoText">Selecionar Foto</span>
+                    </button>
+                    <div class="file-name-display" id="studentPhotoFileName"></div>
+                    <input type="file" id="newStudentPhoto" accept="image/*" style="display:none;">
+                </div>
+                <button id="btnSaveStudent" class="btn-action" onclick="saveNewStudent()" style="width:100%; margin:0;">Cadastrar Aluno</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalCallSummary">
+        <div class="modal-content" style="max-width: 500px;">
+            <button class="close-modal" onclick="closeModal('modalCallSummary')">&times;</button>
+            
+            <div class="summary-icon">
+                <svg viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            
+            <div class="summary-title">CHAMADA CONCLUÍDA</div>
+            
+            <div class="summary-count" id="summaryCount">
+                0 Alunos Identificados
+            </div>
+            
+            <div class="students-recognized-list">
+                <h4>📋 ALUNOS PRESENTES:</h4>
+                <div id="recognizedStudentsList"></div>
+            </div>
+            
+            <button class="btn-action" onclick="closeModal('modalCallSummary')" style="width:100%; margin-top:1rem;">
+                Entendido
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ======================================================================
+        // 1. ÁREA DE DADOS (JSON) - EDITE AQUI PARA VER AS MUDANÇAS! ✏️
+        // ======================================================================
+        
+        // ======================================================================
+        // 1. ESTADO DA APLICAÇÃO (Alimentado pelo Backend SQLAlchemy)
+        // ======================================================================
+        
+        let studentsData = []; // Array alimentado dinamicamente via /api/students
+
+        // --- Carregar Alunos do Banco de Dados ---
+        async function loadStudents() {
+            try {
+                console.log('📥 Carregando alunos do banco de dados...');
+                
+                const response = await fetch('/api/students');
+                const data = await response.json();
+                
+                if(data.success && Array.isArray(data.students)) {
+                    studentsData = data.students;
+                    console.log(`✅ ${studentsData.length} aluno(s) carregado(s) do banco.`);
+                    
+                    // Re-renderiza todas as visualizações
+                    renderStudents();
+                    renderCheckinList();
+                    updateCurrentClass();
+                    
+                    return true;
+                } else {
+                    console.warn('⚠️ Resposta inesperada do backend:', data);
+                    studentsData = [];
+                    renderStudents(); // Exibe mensagem de banco vazio
+                    return false;
+                }
+            } catch(error) {
+                console.error('❌ Erro ao carregar alunos:', error);
+                alert('Erro de conexão com o banco de dados. Verifique se o servidor está rodando.');
+                studentsData = [];
+                renderStudents();
+                return false;
+            }
+        }
+
+        // ======================================================================
+        // 2. CONFIGURAÇÕES & ENGINE
+        // ======================================================================
+
+        const BELT_RULES = {
+            'Branca': { monthsPerStripe: 4, minMonthsToNextBelt: 24, nextBelt: 'Azul' },
+            'Azul':   { monthsPerStripe: 6, minMonthsToNextBelt: 24, nextBelt: 'Roxa' },
+            'Roxa':   { monthsPerStripe: 6, minMonthsToNextBelt: 24, nextBelt: 'Marrom' },
+            'Marrom': { monthsPerStripe: 8, minMonthsToNextBelt: 12, nextBelt: 'Preta' },
+            'Preta':  { monthsPerStripe: 36, minMonthsToNextBelt: 36, nextBelt: 'Coral' } 
+        };
+        const days = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB', 'DOM'];
+
+        // ======================================================================
+        // GRADE DE HORÁRIOS DA ACADEMIA
+        // ======================================================================
+        const classSchedule = {
+            // Segunda-feira (1) e Quarta-feira (3)
+            1: [
+                { time: '06:10', duration: 60, name: 'GB1/GB2/GB3' },
+                { time: '07:10', duration: 60, name: 'Sparring' },
+                { time: '12:00', duration: 60, name: 'GB1/GB2/GB3' },
+                { time: '13:00', duration: 60, name: 'Sparring' },
+                { time: '18:00', duration: 40, name: 'Mini Camp' },
+                { time: '18:40', duration: 50, name: 'PC1' },
+                { time: '19:30', duration: 60, name: 'GB1/GB2/GB3 Juniores' },
+                { time: '20:30', duration: 60, name: 'Sparring' }
+            ],
+            3: [
+                { time: '06:10', duration: 60, name: 'GB1/GB2/GB3' },
+                { time: '07:10', duration: 60, name: 'Sparring' },
+                { time: '12:00', duration: 60, name: 'GB1/GB2/GB3' },
+                { time: '13:00', duration: 60, name: 'Sparring' },
+                { time: '18:00', duration: 40, name: 'Mini Camp' },
+                { time: '18:40', duration: 50, name: 'PC1' },
+                { time: '19:30', duration: 60, name: 'GB1/GB2/GB3 Juniores' },
+                { time: '20:30', duration: 60, name: 'Sparring' }
+            ],
+            // Terça-feira (2) e Quinta-feira (4)
+            2: [
+                { time: '06:30', duration: 60, name: 'Específico' },
+                { time: '09:30', duration: 60, name: 'PC2' },
+                { time: '10:30', duration: 60, name: 'Mini Camp' },
+                { time: '14:50', duration: 60, name: 'PC2' },
+                { time: '18:30', duration: 60, name: 'PC2' },
+                { time: '19:30', duration: 60, name: 'GB1/GB2/GB3 Juniores' },
+                { time: '20:30', duration: 60, name: 'Específico' }
+            ],
+            4: [
+                { time: '06:30', duration: 60, name: 'Específico' },
+                { time: '09:30', duration: 60, name: 'PC2' },
+                { time: '10:30', duration: 60, name: 'Mini Camp' },
+                { time: '14:50', duration: 60, name: 'PC2' },
+                { time: '18:30', duration: 60, name: 'PC2' },
+                { time: '19:30', duration: 60, name: 'GB1/GB2/GB3 Juniores' },
+                { time: '20:30', duration: 60, name: 'Específico' }
+            ],
+            // Sexta-feira (5)
+            5: [
+                { time: '06:10', duration: 60, name: 'GB1/GB2/GB3 NoGi' },
+                { time: '07:10', duration: 60, name: 'Sparring' },
+                { time: '12:00', duration: 60, name: 'GB1/GB2/GB3 NoGi' },
+                { time: '13:00', duration: 60, name: 'Sparring' }
+            ],
+            // Domingo (0)
+            0: [
+                { time: '09:00', duration: 60, name: 'PC2' },
+                { time: '10:00', duration: 60, name: 'GB1/GB2/GB3' },
+                { time: '11:00', duration: 60, name: 'Sparring' }
+            ]
+        };
+
+        // --- Funções de Loading ---
+        function showLoading(text = 'Processando...') {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        // --- Renderizar Lista de Check-in ---
+        function renderCheckinList() {
+            const list = document.getElementById('checkinList');
+            list.innerHTML = '';
+
+            // Verifica se há alunos
+            if(studentsData.length === 0) {
+                list.innerHTML = `
+                    <div style="text-align:center; padding:2rem 1rem; color:var(--text-muted);">
+                        <div style="font-size:2.5rem; margin-bottom:1rem;">📋</div>
+                        <h3 style="color:var(--text-color); margin-bottom:0.5rem;">A lista de alunos está vazia</h3>
+                        <p>Cadastre os alunos no menu lateral para habilitar o check-in.</p>
+                    </div>`;
+                return;
+            }
+
+            studentsData.forEach(student => {
+                const initials = student.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+                const isCheckedIn = student.checkin;
+
+                const html = `
+                    <div class="checkin-card ${isCheckedIn ? 'checked-in' : ''}">
+                        <div class="checkin-info">
+                            <div class="mini-avatar">${initials}</div>
+                            <div style="flex:1; min-width:0;">
+                                <div style="font-weight:700; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${student.name}</div>
+                                <div style="font-size:0.8rem; color:var(--text-muted);">${student.belt} - ${student.stripes}º Grau</div>
+                            </div>
+                        </div>
+                        ${isCheckedIn ? 
+                            `<button class="btn-checkin" onclick="toggleCheckin(${student.id})" style="background:#666; border:2px solid #999;">REMOVER CHECK-IN</button>` :
+                            `<button class="btn-checkin" onclick="toggleCheckin(${student.id})">FAZER CHECK-IN</button>`
+                        }
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+        }
+
+        // --- Toggle Check-in (Fazer ou Remover) ---
+        async function toggleCheckin(studentId) {
+            const student = studentsData.find(s => s.id === studentId);
+            if(!student) return;
+
+            const willCheckin = !student.checkin;
+            
+            console.log(`🔄 Alternando check-in para ${student.name}: ${student.checkin} → ${willCheckin}`);
+
+            try {
+                showLoading();
+                
+                // Chama API do backend
+                const response = await fetch('/api/checkin/toggle', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_id: studentId })
+                });
+
+                const data = await response.json();
+                
+                if(data.success) {
+                    // Recarrega todos os alunos do banco para refletir mudança
+                    await loadStudents();
+                    console.log('✅', data.message);
+                } else {
+                    alert(data.message || 'Erro ao alterar check-in.');
+                }
+            } catch(err) {
+                console.error('Erro na requisição:', err);
+                alert('Erro de conexão com o servidor.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // --- Função Principal de Renderização ---
+        function renderStudents() {
+            const list = document.getElementById('studentsList');
+            list.innerHTML = ''; // Limpa a lista atual
+
+            // Verifica se há alunos no banco
+            if(studentsData.length === 0) {
+                list.innerHTML = `
+                    <div style="text-align:center; padding:3rem 1rem; color:var(--text-muted);">
+                        <div style="font-size:3rem; margin-bottom:1rem;">📚</div>
+                        <h3 style="color:var(--text-color); margin-bottom:0.5rem;">Nenhum aluno encontrado</h3>
+                        <p style="margin-bottom:1.5rem;">Comece cadastrando o primeiro aluno abaixo.</p>
+                        <button onclick="openRegisterModal()" 
+                                style="background:var(--gb-red); color:white; border:none; padding:0.75rem 2rem; 
+                                       border-radius:8px; cursor:pointer; font-weight:700;">
+                            + CADASTRAR PRIMEIRO ALUNO
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            // Loop pelo JSON
+            studentsData.forEach(student => {
+                const initials = student.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+                const beltColorClass = student.belt.toLowerCase();
+
+                // Gera HTML dos graus
+                let stripesHtml = '';
+                for(let i=0; i<student.stripes; i++) stripesHtml += `<div class="belt-stripe"></div>`;
+
+                // Gera HTML da semana
+                let weekHtml = '';
+                const currentDayIndex = (new Date().getDay() + 6) % 7;
+                
+                student.week.forEach((status, index) => {
+                    let statusClass = '';
+                    let title = days[index];
+                    
+                    // PRIORIDADE PARA DIA ATUAL: Confirmed (Verde) > Checkin (Amarelo) > Present
+                    if (index === currentDayIndex) {
+                        if (student.confirmed) {
+                            statusClass = 'confirmed';
+                            title = "✓ Confirmado por Reconhecimento Facial";
+                        } else if (student.checkin) {
+                            statusClass = 'checkin';
+                            title = "⏳ Check-in Manual (Aguardando Foto)";
+                        } else if (status === 1) {
+                            statusClass = 'present';
+                            title = "Presente";
+                        } else if (status === 3) {
+                            statusClass = 'graduation';
+                            title = "🎓 Graduação!";
+                        }
+                    } else {
+                        // Dias anteriores/futuros: lógica normal
+                        if (status === 1) statusClass = 'present';
+                        if (status === 3) { statusClass = 'graduation'; title = "🎓 Graduação!"; }
+                    }
+                    
+                    weekHtml += `
+                        <div class="day-col">
+                            <span class="day-label">${days[index]}</span>
+                            <div class="status-dot ${statusClass}" title="${title}"></div>
+                        </div>`;
+                });
+
+                // Gera HTML compacto dos status-dots
+                let weekDotsHtml = '';
+                student.week.forEach((status, index) => {
+                    let statusClass = '';
+                    const currentDayIndex = (new Date().getDay() + 6) % 7;
+                    
+                    if (index === currentDayIndex) {
+                        if (student.confirmed) {
+                            statusClass = 'confirmed';
+                        } else if (student.checkin) {
+                            statusClass = 'checkin';
+                        } else if (status === 1) {
+                            statusClass = 'present';
+                        } else if (status === 3) {
+                            statusClass = 'graduation';
+                        }
+                    } else {
+                        if (status === 1) statusClass = 'present';
+                        if (status === 3) statusClass = 'graduation';
+                    }
+                    
+                    weekDotsHtml += `<div class="status-dot-compact ${statusClass}" title="${days[index]}"></div>`;
+                });
+
+                // HTML do Card Compacto
+                const html = `
+                    <div class="student-card" onclick="openStudentDetails(${student.id})">
+                        <div class="student-card-header">
+                            <div class="avatar">${initials}</div>
+                            <div class="student-card-info">
+                                <div class="student-name">${student.name}</div>
+                                <div class="belt-visual ${beltColorClass}">
+                                    <div class="belt-sleeve">${stripesHtml}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="week-tracker-compact">${weekDotsHtml}</div>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+        }
+
+        // --- Salvar Aluno (Cadastro ou Edição) - INTEGRADO COM FACE++ ---
+        async function saveNewStudent() {
+            const name = document.getElementById('newStudentName').value.trim();
+            const belt = document.getElementById('newStudentBelt').value;
+            const stripes = document.getElementById('newStudentStripes').value;
+            const photoInput = document.getElementById('newStudentPhoto');
+
+            if(!name) return alert("Digite um nome!");
+
+            const isEditing = (editingStudentId !== null);
+
+            // Validação de foto: obrigatória no cadastro, opcional na edição
+            if(!isEditing && !photoInput.files.length) {
+                return alert("Selecione uma foto do aluno!");
+            }
+
+            // Prepara FormData
+            const formData = new FormData();
+            formData.append('person_id', name);
+            formData.append('belt', belt);
+            formData.append('stripes', stripes);
+            
+            if (photoInput.files.length) {
+                formData.append('image', photoInput.files[0]);
+            }
+
+            if (isEditing) {
+                formData.append('student_id', editingStudentId);
+            }
+
+            const action = isEditing ? 'Atualizando' : 'Cadastrando';
+            console.log(`📤 ${action} aluno:`, { name, belt, stripes, hasPhoto: photoInput.files.length > 0 });
+
+            showLoading(`${action} aluno...`);
+
+            try {
+                const endpoint = isEditing ? `/api/students/${editingStudentId}` : '/api/students';
+                const method = isEditing ? 'PUT' : 'POST';
+
+                const response = await fetch(endpoint, {
+                    method: method,
+                    body: formData
+                });
+
+                const data = await response.json();
+                console.log('📥 Resposta do Backend:', data);
+
+                if(!data.success) {
+                    alert('❌ Erro: ' + data.message);
+                    return;
+                }
+
+                // Sucesso! Recarrega todos os alunos do banco
+                await loadStudents();
+
+                alert('✅ ' + data.message);
+                closeModal('modalRegister');
+
+                // Limpa campos
+                document.getElementById('newStudentName').value = '';
+                document.getElementById('newStudentPhoto').value = '';
+                document.getElementById('studentPhotoFileName').textContent = '';
+
+                // Vai para a aba de alunos
+                const btnStudents = document.querySelectorAll('nav button')[1];
+                switchView('students', btnStudents);
+
+            } catch(error) {
+                console.error('❌ Erro na requisição:', error);
+                alert('❌ Erro de conexão com o servidor!');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // --- Funções de Modal e Detalhes ---
+        // Variável global para armazenar ID do aluno sendo visualizado
+        let currentDetailStudentId = null;
+
+        function openStudentDetails(id) {
+            const student = studentsData.find(s => s.id === id);
+            if(!student) return;
+
+            // Armazena ID para uso no botão de editar
+            currentDetailStudentId = id;
+
+            // Preenchimento dos dados (igual ao anterior)
+            const initials = student.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+            document.getElementById('detailAvatar').textContent = initials;
+            document.getElementById('detailName').textContent = student.name;
+            document.getElementById('detailBelt').innerHTML = `${student.belt} <span style="color:#666">(${student.stripes}º Grau)</span>`;
+            document.getElementById('detailDob').textContent = new Date(student.dob).toLocaleDateString('pt-BR');
+            
+            const age = Math.abs(new Date(Date.now() - new Date(student.dob).getTime()).getUTCFullYear() - 1970);
+            document.getElementById('detailAge').textContent = age + " anos";
+
+            document.getElementById('detailLastStripe').textContent = new Date(student.lastStripeDate).toLocaleDateString('pt-BR');
+            document.getElementById('detailLastBelt').textContent = student.belt === 'Branca' ? "—" : new Date(student.lastBeltDate).toLocaleDateString('pt-BR');
+
+            const rules = BELT_RULES[student.belt];
+            const nextStripe = new Date(student.lastStripeDate); nextStripe.setMonth(nextStripe.getMonth() + rules.monthsPerStripe);
+            const nextBelt = new Date(student.lastBeltDate); nextBelt.setMonth(nextBelt.getMonth() + rules.minMonthsToNextBelt);
+
+            document.getElementById('detailNextStripe').textContent = nextStripe.toLocaleDateString('pt-BR');
+            document.getElementById('detailNextBelt').textContent = nextBelt.toLocaleDateString('pt-BR') + ` (para ${rules.nextBelt})`;
+
+            const stripesContainer = document.getElementById('detailStripesVisual');
+            stripesContainer.innerHTML = '';
+            for(let i=1; i<=4; i++) {
+                const isActive = i <= student.stripes ? 'active' : '';
+                stripesContainer.innerHTML += `<div class="stripe-box ${isActive}"></div>`;
+            }
+            document.getElementById('modalStudentDetail').classList.add('open');
+        }
+
+        // --- Editar Aluno a partir do Modal de Detalhes ---
+        function editFromDetail() {
+            if (!currentDetailStudentId) return;
+            
+            // Fecha modal de detalhes
+            closeModal('modalStudentDetail');
+            
+            // Pequeno delay para transição suave
+            setTimeout(() => {
+                openEditModal(currentDetailStudentId);
+            }, 200);
+        }
+
+        // --- Utilitários ---
+        function updateWeekHeader() {
+            const today = new Date(); 
+            const weekNumber = Math.ceil((((today - new Date(today.getFullYear(), 0, 1)) / 86400000) + 1) / 7);
+            document.getElementById('weekDisplay').innerHTML = `📅 Semana ${weekNumber} • <span>02 fev - 08 fev 2026</span>`;
+        }
+        function openHistoryModal() {
+            const grid = document.getElementById('historyGrid');
+            grid.innerHTML = '';
+            for(let i=1; i<=30; i++) {
+                let cls = ''; const rand = Math.random();
+                if(rand > 0.8) cls = 'present'; if(i === 15) cls = 'graduation';
+                grid.innerHTML += `<div class="history-day ${cls}">${i}</div>`;
+            }
+            document.getElementById('modalHistory').classList.add('open');
+        }
+        function switchView(viewName, btn) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            btn.classList.add('active');
+        }
+        function closeModal(modalId) { 
+            document.getElementById(modalId).classList.remove('open'); 
+            
+            // Reseta o botão de foto do cadastro quando fecha o modal
+            if(modalId === 'modalRegister') {
+                const btnSelectStudent = document.getElementById('btnSelectStudentPhoto');
+                const inputStudent = document.getElementById('newStudentPhoto');
+                const studentFileNameDisplay = document.getElementById('studentPhotoFileName');
+                
+                btnSelectStudent.classList.remove('file-selected');
+                document.getElementById('btnStudentPhotoText').textContent = 'Selecionar Foto';
+                studentFileNameDisplay.textContent = '';
+                studentFileNameDisplay.classList.remove('has-file');
+                inputStudent.value = '';
+            }
+        }
+        // --- Controle de Modo do Modal (Cadastro ou Edição) ---
+        let editingStudentId = null; // null = modo cadastro, número = modo edição
+
+        function openRegisterModal() {
+            // Reseta modo para cadastro
+            editingStudentId = null;
+            document.getElementById('modalRegisterTitle').textContent = 'NOVA MATRÍCULA';
+            document.getElementById('btnSaveStudent').textContent = 'Cadastrar Aluno';
+            
+            // Limpa campos
+            document.getElementById('newStudentName').value = '';
+            document.getElementById('newStudentBelt').value = 'Branca';
+            document.getElementById('newStudentStripes').value = '0';
+            document.getElementById('newStudentPhoto').value = '';
+            document.getElementById('studentPhotoFileName').textContent = '';
+            
+            document.getElementById('modalRegister').classList.add('open');
+        }
+
+        function openEditModal(studentId) {
+            const student = studentsData.find(s => s.id === studentId);
+            if (!student) return;
+
+            // Ativa modo edição
+            editingStudentId = studentId;
+            document.getElementById('modalRegisterTitle').textContent = 'EDITAR ALUNO';
+            document.getElementById('btnSaveStudent').textContent = 'Salvar Alterações';
+
+            // Preenche campos com dados atuais
+            document.getElementById('newStudentName').value = student.name;
+            document.getElementById('newStudentBelt').value = student.belt;
+            document.getElementById('newStudentStripes').value = student.stripes;
+            document.getElementById('studentPhotoFileName').textContent = '(Foto atual mantida)';
+
+            document.getElementById('modalRegister').classList.add('open');
+        }
+
+        function openCallSummaryModal(recognizedNames) {
+            const count = recognizedNames.length;
+            document.getElementById('summaryCount').textContent = `${count} Aluno${count !== 1 ? 's' : ''} Identificado${count !== 1 ? 's' : ''}`;
+            
+            const listContainer = document.getElementById('recognizedStudentsList');
+            listContainer.innerHTML = recognizedNames.map(name => 
+                `<span class="student-chip">${name}</span>`
+            ).join('');
+            
+            document.getElementById('modalCallSummary').classList.add('open');
+        }
+
+        // --- Botão customizado de foto da turma ---
+        const btnSelectPresence = document.getElementById('btnSelectPresencePhoto');
+        const inputPresence = document.getElementById('inputPresence');
+        const presenceFileNameDisplay = document.getElementById('presenceFileName');
+        
+        btnSelectPresence.addEventListener('click', () => inputPresence.click());
+        
+        inputPresence.addEventListener('change', () => {
+            if(inputPresence.files.length) {
+                const fileName = inputPresence.files[0].name;
+                btnSelectPresence.classList.add('file-selected');
+                document.getElementById('btnPresenceText').textContent = '✓ Foto Selecionada';
+                presenceFileNameDisplay.textContent = fileName;
+                presenceFileNameDisplay.classList.add('has-file');
+                document.getElementById('btnProcessPresence').disabled = false;
+            }
+        });
+
+        // --- Botão customizado de foto do aluno (modal cadastro) ---
+        const btnSelectStudent = document.getElementById('btnSelectStudentPhoto');
+        const inputStudent = document.getElementById('newStudentPhoto');
+        const studentFileNameDisplay = document.getElementById('studentPhotoFileName');
+        
+        btnSelectStudent.addEventListener('click', () => inputStudent.click());
+        
+        inputStudent.addEventListener('change', () => {
+            if(inputStudent.files.length) {
+                const fileName = inputStudent.files[0].name;
+                btnSelectStudent.classList.add('file-selected');
+                document.getElementById('btnStudentPhotoText').textContent = '✓ Foto Selecionada';
+                studentFileNameDisplay.textContent = fileName;
+                studentFileNameDisplay.classList.add('has-file');
+            }
+        });
+
+        // --- PROCESSAMENTO DA FOTO DE TURMA (CHAMADA) - INTEGRADO COM FACE++ ---
+        document.getElementById('btnProcessPresence').addEventListener('click', async () => {
+            const photoInput = document.getElementById('inputPresence');
+            if(!photoInput.files.length) return alert('Selecione uma foto da turma!');
+
+            const btn = document.getElementById('btnProcessPresence');
+            const originalText = btn.textContent;
+            
+            btn.disabled = true;
+            btn.textContent = 'Processando...';
+
+            // Prepara FormData
+            const formData = new FormData();
+            formData.append('image', photoInput.files[0]);
+
+            console.log('📸 Enviando foto de turma para Face++...');
+
+            showLoading('Analisando rostos na foto...');
+
+            try {
+                const response = await fetch('/api/faces/recognize', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                console.log('📥 Resposta do Face++ (reconhecimento):', data);
+
+                if(!data.success) {
+                    alert('❌ Erro: ' + data.message);
+                    return;
+                }
+
+                // Calcula o índice do dia atual (Segunda=0, Domingo=6)
+                const dayIndex = (new Date().getDay() + 6) % 7;
+                console.log('📅 Índice do dia atual:', dayIndex, '(' + days[dayIndex] + ')');
+
+                // Array de nomes reconhecidos
+                const recognizedNames = data.names || [];
+                console.log('👥 Nomes reconhecidos pelo Face++:', recognizedNames);
+
+                // Envia confirmação para o backend (persiste no banco)
+                try {
+                    const confirmResponse = await fetch('/api/faces/confirm', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ names: recognizedNames })
+                    });
+                    
+                    const confirmData = await confirmResponse.json();
+                    console.log('✅ Presença persistida no banco:', confirmData);
+
+                    // Recarrega todos os alunos do banco para refletir as mudanças
+                    await loadStudents();
+                    
+                } catch(err) {
+                    console.error('⚠️ Erro ao persistir confirmação:', err);
+                    alert('Erro ao salvar presenças no banco de dados.');
+                    return;
+                }
+
+                // Abre o modal de resumo com os nomes reconhecidos
+                openCallSummaryModal(recognizedNames);
+                
+                // Limpa o input e reseta os botões
+                photoInput.value = '';
+                btn.disabled = true;
+                btn.textContent = originalText;
+                btnSelectPresence.classList.remove('file-selected');
+                document.getElementById('btnPresenceText').textContent = 'Selecionar Foto da Turma';
+                presenceFileNameDisplay.textContent = '';
+                presenceFileNameDisplay.classList.remove('has-file');
+
+                // Muda para a aba de Alunos para ver o resultado
+                const btnStudents = document.querySelectorAll('nav button')[1];
+                switchView('students', btnStudents);
+
+            } catch(error) {
+                console.error('❌ Erro na requisição:', error);
+                alert('❌ Erro de conexão com o servidor!');
+            } finally {
+                hideLoading();
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        });
+
+        // --- Atualizar Cronograma da Aula (Atual e Próxima) ---
+        function updateCurrentClass() {
+            const now = new Date();
+            const dayOfWeek = now.getDay(); // 0=Domingo, 1=Segunda, ..., 6=Sábado
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            const currentTimeInMinutes = currentHour * 60 + currentMinute;
+            
+            const dayNames = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 
+                             'Quinta-feira', 'Sexta-feira', 'Sábado'];
+            const dayNamesShort = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+            
+            // Converte horário de string para minutos
+            function timeToMinutes(timeStr) {
+                const [h, m] = timeStr.split(':').map(Number);
+                return h * 60 + m;
+            }
+            
+            // Busca aulas do dia atual
+            const todayClasses = classSchedule[dayOfWeek] || [];
+            
+            let currentClass = null;
+            let nextClass = null;
+            let nextClassDay = dayOfWeek;
+            
+            // 1. PROCURA AULA ATUAL E PRÓXIMA AULA DO DIA
+            for (let i = 0; i < todayClasses.length; i++) {
+                const classObj = todayClasses[i];
+                const classStart = timeToMinutes(classObj.time);
+                const classEnd = classStart + classObj.duration;
+                
+                // Verifica se a aula está acontecendo agora
+                if (currentTimeInMinutes >= classStart && currentTimeInMinutes < classEnd) {
+                    currentClass = classObj;
+                    // Próxima aula é a seguinte no mesmo dia (se existir)
+                    nextClass = todayClasses[i + 1] || null;
+                    break;
+                }
+                
+                // Se ainda não passou, é a próxima aula de hoje
+                if (currentTimeInMinutes < classStart && !nextClass) {
+                    nextClass = classObj;
+                }
+            }
+            
+            // 2. SE NÃO HÁ PRÓXIMA AULA HOJE, BUSCA AMANHÃ
+            if (!nextClass) {
+                // Procura o próximo dia com aulas (começando de amanhã)
+                for (let offset = 1; offset <= 7; offset++) {
+                    const checkDay = (dayOfWeek + offset) % 7;
+                    const dayClasses = classSchedule[checkDay] || [];
+                    
+                    if (dayClasses.length > 0) {
+                        nextClass = dayClasses[0]; // Primeira aula do dia
+                        nextClassDay = checkDay;
+                        break;
+                    }
+                }
+            }
+            
+            // 3. RENDERIZA HTML
+            const container = document.getElementById('scheduleContainer');
+            let html = '';
+            
+            // Aula atual (se houver)
+            if (currentClass) {
+                html += `
+                    <div class="class-banner current">
+                        <div class="class-label">🔴 AULA ATUAL</div>
+                        <div class="class-info">
+                            <span style="font-size:1.5rem; font-weight:900; color:#fff;">${currentClass.name}</span>
+                            <span class="class-separator">|</span>
+                            <span style="color:#ddd;">${dayNames[dayOfWeek]}, ${currentClass.time}</span>
+                        </div>
+                    </div>`;
+            }
+            
+            // Próxima aula
+            if (nextClass) {
+                const isToday = (nextClassDay === dayOfWeek);
+                const dayLabel = isToday ? dayNames[dayOfWeek] : `${dayNamesShort[nextClassDay]} (Amanhã)`;
+                
+                html += `
+                    <div class="class-banner next">
+                        <div class="class-label">⏭️ PRÓXIMA AULA</div>
+                        <div class="class-info">
+                            <span style="font-size:1.2rem; font-weight:700; color:var(--text-main);">${nextClass.name}</span>
+                            <span class="class-separator">|</span>
+                            <span style="color:var(--text-muted);">${dayLabel}, ${nextClass.time}</span>
+                        </div>
+                    </div>`;
+            } else {
+                // Nenhuma aula encontrada (caso extremo - não deveria acontecer)
+                html = `
+                    <div class="class-banner next">
+                        <div class="class-label">📅 CRONOGRAMA</div>
+                        <div class="class-info">
+                            <span style="font-size:1.2rem; font-weight:700;">Sem aulas programadas</span>
+                        </div>
+                    </div>`;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        // ======================================================================
+        // INICIALIZAÇÃO DO SISTEMA
+        // ======================================================================
+        
+        // Carrega dados do banco na inicialização
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('🚀 Inicializando Sistema GB Chamada...');
+            
+            updateWeekHeader();
+            updateCurrentClass();
+            
+            // Carrega alunos do banco de dados
+            await loadStudents();
+            
+            console.log('✅ Sistema pronto!');
+        });
+
+    </script>
+</body>
+</html>
